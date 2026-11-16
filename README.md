@@ -126,13 +126,13 @@ compiler provides.
 | `ubuntu-24.04` | GCC 14, CMake 3.25.2 (the minimum) | WSL |
 | `ubuntu-24.04` | Clang 18, plus a separate ASan + UBSan job | WSL |
 | `ubuntu-24.04-arm` | GCC 14 | `zt-rpi` |
-| `macos-15` | Apple Clang (runner default Xcode) | `zt-macbook` |
+| `macos-15` | Apple Clang (runner default Xcode) | `macOS` |
 | `windows-2025` | MSVC (Visual Studio 2022) | Windows development machine |
 
 Real-machine results, 16 November 2026, each with the debug, release and (not
 on Windows) sanitize workflows, 43 tests each. Windows and WSL built the same
 checkout of the workspace in place, WSL through its 9p mount of the Windows
-drive; `zt-rpi` and `zt-macbook` built a staged copy in `/tmp`.
+drive; `zt-rpi` and `macOS` built a staged copy in `/tmp`.
 
 | Host | OS, architecture | Compiler | CMake | Result |
 | --- | --- | --- | --- | --- |
@@ -140,13 +140,13 @@ drive; `zt-rpi` and `zt-macbook` built a staged copy in `/tmp`.
 | WSL, mounted workspace | Ubuntu 26.04, x86-64 | GCC 14.3 | 3.25.2 | debug, release pass |
 | WSL, mounted workspace | Ubuntu 26.04, x86-64 | Clang 18.1.8 | 4.2.3 | debug, release, sanitize pass |
 | `zt-rpi` | Debian 13, aarch64 (Raspberry Pi 5) | GCC 14.2 | 3.31.6 | debug, release, sanitize pass |
-| `zt-macbook` | macOS 26.6, arm64 | Apple clang 21.0 (Xcode 26.4.1, CLT 27) | 3.31.10 | debug, release, sanitize pass |
+| `macOS` | macOS 26.6, arm64 | Apple clang 21.0 (Xcode 26.4.1, CLT 27) | 3.31.10 | debug, release, sanitize pass |
 
 The same checks run on every configured local platform at once with the
 workspace runner [gyldan-gci](../gyldan-gci/README.md), from this directory:
 
 ```sh
-gyldan-gci --platforms wsl-gcc,wsl-clang,rpi,macos-arm,macos-x86,win-x86 --parallel
+gyldan-gci --platforms wsl-gcc,wsl-clang,rpi,macos-arm,macos-x86,win11-x64-ntfs --parallel
 ```
 
 It sends one snapshot of the working tree, including uncommitted changes, to
@@ -161,8 +161,8 @@ presets. On 16 November 2026 all seven configured platforms passed in 2 min 12 s
 | `rpi` | GCC 14.2.0 | aarch64 | |
 | `macos-arm` | Apple clang 21.0.0 | arm64 | |
 | `macos-x86` | Apple clang 21.0.0 | x86-64 | emulated through Rosetta, not native Intel |
-| `win-x86` | MSVC 19.44.35228 | x64 | |
-| `win-x86-magenta` | MSVC 19.33.31630 | x64 | an older Visual Studio 2022 toolset |
+| `win11-x64-ntfs` | MSVC 19.44.35228 | x64 | |
+| `win10-x64-ntfs` | MSVC 19.33.31630 | x64 | an older Visual Studio 2022 toolset |
 
 Differences from the CI jobs, which stay authoritative for their environments:
 
@@ -171,7 +171,7 @@ Differences from the CI jobs, which stay authoritative for their environments:
   about ten times as long as on WSL's own filesystem, but tests the real
   workspace, which no hosted job can.
 - `zt-rpi` runs Debian's GCC 14.2 and distribution, not Ubuntu's.
-- `zt-macbook` has a newer Apple toolchain (Apple clang 21) than the
+- `macOS` has a newer Apple toolchain (Apple clang 21) than the
   `macos-15` runner's default Xcode; no matching older toolchain is installed
   on the Mac.
 - Windows has no sanitizer run; the CI matrix has none for MSVC either.
