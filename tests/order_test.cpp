@@ -22,7 +22,7 @@ constexpr std::uint64_t seed = 0x6779'6c64'616e'0001;
 
 // A random canonical decimal string of mixed size and sign, made without
 // the library.
-std::string random_decimal(std::mt19937_64& random) {
+std::string random_decimal(std::mt19937_64 &random) {
     std::uniform_int_distribution<int> length_of(1, 60);
     std::uniform_int_distribution<int> digit_of(0, 9);
     std::uniform_int_distribution<int> leading_of(1, 9);
@@ -54,7 +54,8 @@ TEST(Order, RandomValuesAgreeWithTheReference) {
         for (std::size_t j = 0; j < values.size(); ++j) {
             const std::strong_ordering expected = reference::compare_decimal(texts[i], texts[j]);
             ASSERT_EQ(values[i] <=> values[j], expected) << texts[i] << " vs " << texts[j];
-            ASSERT_EQ(values[i] == values[j], expected == std::strong_ordering::equal) << texts[i] << " vs " << texts[j];
+            ASSERT_EQ(values[i] == values[j], expected == std::strong_ordering::equal)
+                << texts[i] << " vs " << texts[j];
             ASSERT_EQ(values[j] <=> values[i], 0 <=> expected) << texts[i] << " vs " << texts[j];
         }
     }
@@ -68,7 +69,7 @@ struct GivenValue {
 };
 
 std::strong_ordering reference_order(GivenValue left, GivenValue right) {
-    for (GivenValue* value : {&left, &right}) {
+    for (GivenValue *value : {&left, &right}) {
         while (!value->least_first.empty() && value->least_first.back() == 0) {
             value->least_first.pop_back();
         }
@@ -77,7 +78,8 @@ std::strong_ordering reference_order(GivenValue left, GivenValue right) {
         }
     }
     if (left.sign != right.sign) {
-        return left.sign == Sign::negative ? std::strong_ordering::less : std::strong_ordering::greater;
+        return left.sign == Sign::negative ? std::strong_ordering::less
+                                           : std::strong_ordering::greater;
     }
     std::strong_ordering magnitude = left.least_first.size() <=> right.least_first.size();
     for (std::size_t index = left.least_first.size(); magnitude == 0 && index > 0; --index) {
@@ -95,7 +97,7 @@ TEST(Order, RandomMagnitudesAgreeWithTheReference) {
     std::vector<BigInt> values;
     for (int count = 0; count < 300; ++count) {
         std::vector<std::uint8_t> bytes(static_cast<std::size_t>(length_of(random)));
-        for (auto& byte : bytes) {
+        for (auto &byte : bytes) {
             // Zero bytes often, so redundant high zeros and zero values occur.
             byte = static_cast<std::uint8_t>(random() % 4 == 0 ? 0 : byte_of(random));
         }
@@ -112,7 +114,8 @@ TEST(Order, RandomMagnitudesAgreeWithTheReference) {
 }
 
 TEST(Order, KnownAscendingSequence) {
-    const BigInt big = BigInt::parse("1606938044258990275541962092341162602522202993782792835301376");
+    const BigInt big =
+        BigInt::parse("1606938044258990275541962092341162602522202993782792835301376");
     const std::vector<BigInt> ascending = {
         big.negated(),
         BigInt::parse("-18446744073709551617"),
@@ -131,9 +134,10 @@ TEST(Order, KnownAscendingSequence) {
     };
     for (std::size_t i = 0; i < ascending.size(); ++i) {
         for (std::size_t j = 0; j < ascending.size(); ++j) {
-            EXPECT_EQ(ascending[i] <=> ascending[j], reference_order_of_indices(i, j)) << i << " vs " << j;
+            EXPECT_EQ(ascending[i] <=> ascending[j], reference_order_of_indices(i, j))
+                << i << " vs " << j;
         }
     }
 }
 
-}  // namespace
+} // namespace

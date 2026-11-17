@@ -22,8 +22,8 @@ Bytes reversed(Bytes bytes) {
 }
 
 struct Vector {
-    const char* decimal;
-    Bytes least_first;  // written out by hand, independent of the library
+    const char *decimal;
+    Bytes least_first; // written out by hand, independent of the library
 };
 
 // Values on either side of byte boundaries, and one far beyond 64 bits.
@@ -50,10 +50,11 @@ const Vector vectors[] = {
 };
 
 TEST(Magnitude, VectorsInBothOrders) {
-    for (const Vector& v : vectors) {
+    for (const Vector &v : vectors) {
         SCOPED_TRACE(v.decimal);
         for (const Sign sign : {Sign::non_negative, Sign::negative}) {
-            const BigInt value = sign == Sign::negative ? BigInt::parse(v.decimal).negated() : BigInt::parse(v.decimal);
+            const BigInt value = sign == Sign::negative ? BigInt::parse(v.decimal).negated()
+                                                        : BigInt::parse(v.decimal);
             EXPECT_EQ(value.sign(), sign);
             EXPECT_EQ(value.magnitude(), v.least_first);
             EXPECT_EQ(value.stored_magnitude(), reversed(v.least_first));
@@ -80,15 +81,23 @@ TEST(Magnitude, OneOrderIsTheOtherReversed) {
 }
 
 TEST(Magnitude, RedundantZeroBytesGiveTheOneForm) {
-    const BigInt value = BigInt::from_int64(258);  // 0x0102
-    EXPECT_EQ(BigInt::from_magnitude(Sign::non_negative, Bytes{0x02, 0x01, 0x00, 0x00, 0x00}), value);
-    EXPECT_EQ(BigInt::from_stored_magnitude(Sign::non_negative, Bytes{0x00, 0x00, 0x00, 0x01, 0x02}), value);
-    EXPECT_EQ(BigInt::from_magnitude(Sign::non_negative, Bytes{0x02, 0x01, 0x00}).magnitude(), (Bytes{0x02, 0x01}));
-    EXPECT_EQ(BigInt::from_stored_magnitude(Sign::non_negative, Bytes{0x00, 0x01, 0x02}).stored_magnitude(),
+    const BigInt value = BigInt::from_int64(258); // 0x0102
+    EXPECT_EQ(BigInt::from_magnitude(Sign::non_negative, Bytes{0x02, 0x01, 0x00, 0x00, 0x00}),
+              value);
+    EXPECT_EQ(
+        BigInt::from_stored_magnitude(Sign::non_negative, Bytes{0x00, 0x00, 0x00, 0x01, 0x02}),
+        value);
+    EXPECT_EQ(BigInt::from_magnitude(Sign::non_negative, Bytes{0x02, 0x01, 0x00}).magnitude(),
+              (Bytes{0x02, 0x01}));
+    EXPECT_EQ(BigInt::from_stored_magnitude(Sign::non_negative, Bytes{0x00, 0x01, 0x02})
+                  .stored_magnitude(),
               (Bytes{0x01, 0x02}));
-    EXPECT_EQ(BigInt::from_stored_magnitude(Sign::negative, Bytes{0x00, 0x00, 0x01, 0x02}).to_string(), "-258");
+    EXPECT_EQ(
+        BigInt::from_stored_magnitude(Sign::negative, Bytes{0x00, 0x00, 0x01, 0x02}).to_string(),
+        "-258");
     // Interior zero bytes are kept.
-    EXPECT_EQ(BigInt::from_stored_magnitude(Sign::non_negative, Bytes{0x00, 0x01, 0x00, 0x00, 0x02}).magnitude(),
+    EXPECT_EQ(BigInt::from_stored_magnitude(Sign::non_negative, Bytes{0x00, 0x01, 0x00, 0x00, 0x02})
+                  .magnitude(),
               (Bytes{0x02, 0x00, 0x00, 0x01}));
 }
 
@@ -118,4 +127,4 @@ TEST(Magnitude, InputIsCopied) {
     EXPECT_EQ(most.stored_magnitude(), (Bytes{0x01, 0x02, 0x03}));
 }
 
-}  // namespace
+} // namespace

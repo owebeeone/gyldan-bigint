@@ -80,7 +80,7 @@ inline std::strong_ordering compare_unsigned(std::string_view left, std::string_
     return left.compare(right) <=> 0;
 }
 
-}  // namespace reference_detail
+} // namespace reference_detail
 
 // Orders two canonical decimal strings.
 inline std::strong_ordering compare_decimal(std::string_view left, std::string_view right) {
@@ -122,4 +122,4 @@ inline std::string negative(std::string_view magnitude) {
     return "-" + std::string(magnitude);
 }
 
-}  // namespace gyldan::bigint::testing
+} // namespace gyldan::bigint::testing

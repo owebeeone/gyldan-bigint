@@ -15,19 +15,25 @@
 namespace gyldan::bigint::testing {
 
 class AllocationFaults {
-public:
-    static AllocationFaults& current() noexcept {
+  public:
+    static AllocationFaults &current() noexcept {
         thread_local AllocationFaults faults;
         return faults;
     }
 
     // The next `successes` allocations succeed and the one after fails.
-    void fail_after(std::size_t successes) noexcept { remaining_ = successes; }
+    void fail_after(std::size_t successes) noexcept {
+        remaining_ = successes;
+    }
 
-    void disarm() noexcept { remaining_.reset(); }
+    void disarm() noexcept {
+        remaining_.reset();
+    }
 
     // Allocations made and not yet freed.
-    std::ptrdiff_t live() const noexcept { return live_; }
+    std::ptrdiff_t live() const noexcept {
+        return live_;
+    }
 
     void before_allocation() {
         if (!remaining_.has_value()) {
@@ -39,18 +45,21 @@ public:
         --*remaining_;
     }
 
-    void allocated() noexcept { ++live_; }
+    void allocated() noexcept {
+        ++live_;
+    }
 
-    void freed() noexcept { --live_; }
+    void freed() noexcept {
+        --live_;
+    }
 
-private:
+  private:
     std::optional<std::size_t> remaining_;
     std::ptrdiff_t live_ = 0;
 };
 
-template<class T>
-class FailingAllocator {
-public:
+template <class T> class FailingAllocator {
+  public:
     using value_type = T;
     using is_always_equal = std::true_type;
     using propagate_on_container_move_assignment = std::true_type;
@@ -58,10 +67,9 @@ public:
 
     FailingAllocator() noexcept = default;
 
-    template<class U>
-    FailingAllocator(const FailingAllocator<U>&) noexcept {}
+    template <class U> FailingAllocator(const FailingAllocator<U> &) noexcept {}
 
-    T* allocate(std::size_t count) {
+    T *allocate(std::size_t count) {
         // Faults are injected only into element storage. A debug standard
         // library may also allocate its own bookkeeping through a rebound
         // allocator (MSVC's iterator-debugging proxy, even in a default
@@ -69,28 +77,28 @@ public:
         if constexpr (is_element_type) {
             AllocationFaults::current().before_allocation();
         }
-        T* block = std::allocator<T>{}.allocate(count);
+        T *block = std::allocator<T>{}.allocate(count);
         AllocationFaults::current().allocated();
         return block;
     }
 
-    void deallocate(T* block, std::size_t count) noexcept {
+    void deallocate(T *block, std::size_t count) noexcept {
         std::allocator<T>{}.deallocate(block, count);
         AllocationFaults::current().freed();
     }
 
-    friend bool operator==(const FailingAllocator&, const FailingAllocator&) noexcept {
+    friend bool operator==(const FailingAllocator &, const FailingAllocator &) noexcept {
         return true;
     }
 
-private:
-    static constexpr bool is_element_type = std::is_same_v<T, std::uint8_t> || std::is_same_v<T, char>;
+  private:
+    static constexpr bool is_element_type =
+        std::is_same_v<T, std::uint8_t> || std::is_same_v<T, char>;
 };
 
 // The storage binding the allocation tests instantiate the value with.
 struct FailingTraits {
-    template<class T>
-    using allocator = FailingAllocator<T>;
+    template <class T> using allocator = FailingAllocator<T>;
 };
 
-}  // namespace gyldan::bigint::testing
+} // namespace gyldan::bigint::testing

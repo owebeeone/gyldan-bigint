@@ -24,7 +24,8 @@ static_assert(std::numeric_limits<double>::radix == 2, "double must have a binar
 // Significand bits in a double.
 inline constexpr int double_digits = std::numeric_limits<double>::digits;
 
-static_assert(double_digits + static_cast<int>(octet_bits) <= std::numeric_limits<std::uint64_t>::digits,
+static_assert(double_digits + static_cast<int>(octet_bits) <=
+                  std::numeric_limits<std::uint64_t>::digits,
               "a significand shifted within one octet must fit in 64 bits");
 
 // What kind of double a value is.
@@ -51,7 +52,9 @@ struct DecomposedDouble {
 
     // Whether the value has a nonzero fractional part. With an odd
     // significand that is exactly a negative exponent.
-    constexpr bool is_fractional() const noexcept { return exponent < int{}; }
+    constexpr bool is_fractional() const noexcept {
+        return exponent < int{};
+    }
 };
 
 // Decomposes a finite nonzero double, subnormals included.
@@ -65,22 +68,25 @@ inline DecomposedDouble decompose(double value) noexcept {
     const int trailing_zeros = std::countr_zero(significand);
     significand >>= trailing_zeros;
     exponent += trailing_zeros;
-    return DecomposedDouble{std::signbit(value) ? Sign::negative : Sign::non_negative, significand, exponent};
+    return DecomposedDouble{std::signbit(value) ? Sign::negative : Sign::non_negative, significand,
+                            exponent};
 }
 
 // Orders a canonical magnitude against |value| of a decomposed double,
 // exactly and without allocating.
 inline std::strong_ordering compare_magnitude_with(std::span<const Octet> magnitude,
-                                                   const DecomposedDouble& value) noexcept {
+                                                   const DecomposedDouble &value) noexcept {
     if (value.is_fractional()) {
         // |value| is whole + f with 0 < f < 1, so the magnitude is greater
         // exactly when it exceeds whole.
         const auto right_shift = static_cast<unsigned>(-value.exponent);
-        const std::uint64_t whole = right_shift < static_cast<unsigned>(std::numeric_limits<std::uint64_t>::digits)
-                                        ? value.significand >> right_shift
-                                        : std::uint64_t{};
+        const std::uint64_t whole =
+            right_shift < static_cast<unsigned>(std::numeric_limits<std::uint64_t>::digits)
+                ? value.significand >> right_shift
+                : std::uint64_t{};
         const auto small = to_uint64(magnitude);
-        return small.has_value() && *small <= whole ? std::strong_ordering::less : std::strong_ordering::greater;
+        return small.has_value() && *small <= whole ? std::strong_ordering::less
+                                                    : std::strong_ordering::greater;
     }
     // |value| is top * 256^whole_octets, with top nonzero.
     const OctetShift shift = OctetShift::of(static_cast<unsigned>(value.exponent));
@@ -96,7 +102,8 @@ inline std::strong_ordering compare_magnitude_with(std::span<const Octet> magnit
         return *high <=> top;
     }
     const auto low = magnitude.first(shift.whole_octets);
-    return std::ranges::all_of(low, is_zero_octet) ? std::strong_ordering::equal : std::strong_ordering::greater;
+    return std::ranges::all_of(low, is_zero_octet) ? std::strong_ordering::equal
+                                                   : std::strong_ordering::greater;
 }
 
-}  // namespace gyldan::bigint::detail
+} // namespace gyldan::bigint::detail

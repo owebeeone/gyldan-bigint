@@ -24,13 +24,13 @@ using gyldan::bigint::testing::FailingTraits;
 using Value = gyldan::bigint::detail::BasicValue<FailingTraits>;
 
 // The decimal text of a value, read with failures disarmed.
-std::string text_of(const Value& value) {
+std::string text_of(const Value &value) {
     AllocationFaults::current().disarm();
     const auto text = value.to_text();
     return std::string(text.begin(), text.end());
 }
 
-void expect_canonical(const Value& value) {
+void expect_canonical(const Value &value) {
     AllocationFaults::current().disarm();
     const auto octets = value.least_first();
     if (octets.empty()) {
@@ -42,8 +42,9 @@ void expect_canonical(const Value& value) {
 
 // Runs `operation` with each successive allocation failing until it
 // succeeds; returns how many failures were injected.
-std::size_t fail_each_allocation(const std::function<void()>& operation, const std::function<void()>& after_failure) {
-    AllocationFaults& faults = AllocationFaults::current();
+std::size_t fail_each_allocation(const std::function<void()> &operation,
+                                 const std::function<void()> &after_failure) {
+    AllocationFaults &faults = AllocationFaults::current();
     const std::ptrdiff_t baseline = faults.live();
     for (std::size_t successes = 0;; ++successes) {
         faults.fail_after(successes);
@@ -52,7 +53,7 @@ std::size_t fail_each_allocation(const std::function<void()>& operation, const s
             faults.disarm();
             EXPECT_EQ(faults.live(), baseline) << "leak after success";
             return successes;
-        } catch (const std::bad_alloc&) {
+        } catch (const std::bad_alloc &) {
             faults.disarm();
             EXPECT_EQ(faults.live(), baseline) << "leak after failing allocation " << successes;
             after_failure();
@@ -68,7 +69,8 @@ Value big_value() {
 }
 
 TEST(AllocationFailure, Parse) {
-    const std::size_t failures = fail_each_allocation([] { EXPECT_EQ(text_of(Value::parse(big_text)), big_text); }, [] {});
+    const std::size_t failures =
+        fail_each_allocation([] { EXPECT_EQ(text_of(Value::parse(big_text)), big_text); }, [] {});
     EXPECT_GT(failures, 0U);
 }
 
@@ -82,11 +84,17 @@ TEST(AllocationFailure, Format) {
 TEST(AllocationFailure, MagnitudeImportsAndExports) {
     const std::vector<std::uint8_t> bytes(40, 0x5A);
     const Value value = big_value();
-    EXPECT_GT(fail_each_allocation([&] { (void)Value::from_least_first(Sign::negative, bytes); }, [] {}), 0U);
-    EXPECT_GT(fail_each_allocation([&] { (void)Value::from_most_first(Sign::negative, bytes); }, [] {}), 0U);
-    EXPECT_GT(fail_each_allocation([&] { (void)value.least_first(); }, [&] { EXPECT_EQ(text_of(value), big_text); }),
+    EXPECT_GT(
+        fail_each_allocation([&] { (void)Value::from_least_first(Sign::negative, bytes); }, [] {}),
+        0U);
+    EXPECT_GT(
+        fail_each_allocation([&] { (void)Value::from_most_first(Sign::negative, bytes); }, [] {}),
+        0U);
+    EXPECT_GT(fail_each_allocation([&] { (void)value.least_first(); },
+                                   [&] { EXPECT_EQ(text_of(value), big_text); }),
               0U);
-    EXPECT_GT(fail_each_allocation([&] { (void)value.most_first(); }, [&] { EXPECT_EQ(text_of(value), big_text); }),
+    EXPECT_GT(fail_each_allocation([&] { (void)value.most_first(); },
+                                   [&] { EXPECT_EQ(text_of(value), big_text); }),
               0U);
 }
 
@@ -98,9 +106,11 @@ TEST(AllocationFailure, IntegersAndDoubles) {
 
 TEST(AllocationFailure, CopyAndNegation) {
     const Value source = big_value();
-    EXPECT_GT(fail_each_allocation([&] { const Value copy(source); }, [&] { EXPECT_EQ(text_of(source), big_text); }),
+    EXPECT_GT(fail_each_allocation([&] { const Value copy(source); },
+                                   [&] { EXPECT_EQ(text_of(source), big_text); }),
               0U);
-    EXPECT_GT(fail_each_allocation([&] { (void)source.negated(); }, [&] { EXPECT_EQ(text_of(source), big_text); }),
+    EXPECT_GT(fail_each_allocation([&] { (void)source.negated(); },
+                                   [&] { EXPECT_EQ(text_of(source), big_text); }),
               0U);
 }
 
@@ -108,15 +118,12 @@ TEST(AllocationFailure, CopyAssignmentLeavesTheTargetUnchanged) {
     const Value source = big_value();
     AllocationFaults::current().disarm();
     Value target = Value::parse("987654321");
-    const std::size_t failures = fail_each_allocation(
-        [&] {
-            target = source;
-        },
-        [&] {
-            EXPECT_EQ(text_of(target), "987654321");
-            expect_canonical(target);
-            EXPECT_EQ(text_of(source), big_text);
-        });
+    const std::size_t failures = fail_each_allocation([&] { target = source; },
+                                                      [&] {
+                                                          EXPECT_EQ(text_of(target), "987654321");
+                                                          expect_canonical(target);
+                                                          EXPECT_EQ(text_of(source), big_text);
+                                                      });
     EXPECT_GT(failures, 0U);
     EXPECT_EQ(text_of(target), big_text);
 }
@@ -129,8 +136,8 @@ TEST(AllocationFailure, MovesDoNotAllocate) {
     assigned = std::move(moved);
     AllocationFaults::current().disarm();
     EXPECT_EQ(text_of(assigned), big_text);
-    expect_canonical(source);  // NOLINT(bugprone-use-after-move)
-    expect_canonical(moved);   // NOLINT(bugprone-use-after-move)
+    expect_canonical(source); // NOLINT(bugprone-use-after-move)
+    expect_canonical(moved);  // NOLINT(bugprone-use-after-move)
 }
 
-}  // namespace
+} // namespace

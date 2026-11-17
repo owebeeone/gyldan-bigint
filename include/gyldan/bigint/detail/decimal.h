@@ -31,7 +31,7 @@ inline constexpr char minus_sign = '-';
 inline constexpr std::array<std::uint64_t, decimal_chunk_digits + 1> powers_of_ten = [] {
     std::array<std::uint64_t, decimal_chunk_digits + 1> powers{};
     std::uint64_t power = 1;
-    for (std::uint64_t& entry : powers) {
+    for (std::uint64_t &entry : powers) {
         entry = power;
         power *= decimal_radix;
     }
@@ -81,8 +81,7 @@ inline DecimalInput validate_decimal(std::string_view text) {
 }
 
 // The magnitude of validated digits. Leading zeros are accepted.
-template<StorageTraits Traits>
-OctetVector<Traits> parse_digits(std::string_view digits) {
+template <StorageTraits Traits> OctetVector<Traits> parse_digits(std::string_view digits) {
     OctetVector<Traits> magnitude;
     while (!digits.empty()) {
         const std::size_t length = std::min(decimal_chunk_digits, digits.size());
@@ -99,7 +98,7 @@ OctetVector<Traits> parse_digits(std::string_view digits) {
 
 // The one decimal form of a value (BIGINT-12): a leading '-' only when
 // negative and nonzero, no leading zeros, and "0" for zero.
-template<StorageTraits Traits>
+template <StorageTraits Traits>
 Text<Traits> format_decimal(Sign sign, std::span<const Octet> magnitude) {
     Text<Traits> text;
     if (magnitude.empty()) {
@@ -125,4 +124,4 @@ Text<Traits> format_decimal(Sign sign, std::span<const Octet> magnitude) {
     return text;
 }
 
-}  // namespace gyldan::bigint::detail
+} // namespace gyldan::bigint::detail

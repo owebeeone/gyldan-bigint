@@ -24,7 +24,7 @@ inline constexpr Octet zero_octet{};
 inline constexpr unsigned octet_bits = std::numeric_limits<Octet>::digits;
 
 // What a storage binding supplies: an allocator for each element type.
-template<class Traits>
+template <class Traits>
 concept StorageTraits = requires {
     typename Traits::template allocator<Octet>;
     typename Traits::template allocator<char>;
@@ -32,16 +32,16 @@ concept StorageTraits = requires {
 
 // The production binding.
 struct StandardTraits {
-    template<class T>
-    using allocator = std::allocator<T>;
+    template <class T> using allocator = std::allocator<T>;
 };
 
 // A magnitude's octets, least significant first.
-template<StorageTraits Traits>
+template <StorageTraits Traits>
 using OctetVector = std::vector<Octet, typename Traits::template allocator<Octet>>;
 
 // Decimal text.
-template<StorageTraits Traits>
-using Text = std::basic_string<char, std::char_traits<char>, typename Traits::template allocator<char>>;
+template <StorageTraits Traits>
+using Text =
+    std::basic_string<char, std::char_traits<char>, typename Traits::template allocator<char>>;
 
-}  // namespace gyldan::bigint::detail
+} // namespace gyldan::bigint::detail

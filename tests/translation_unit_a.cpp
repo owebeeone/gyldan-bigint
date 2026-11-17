@@ -10,4 +10,4 @@ BigInt value_from_unit_a() {
     return BigInt::parse("-170141183460469231731687303715884105728");
 }
 
-}  // namespace gyldan::bigint::testing
+} // namespace gyldan::bigint::testing

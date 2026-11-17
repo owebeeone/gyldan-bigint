@@ -7,4 +7,4 @@ namespace gyldan::bigint::testing {
 
 BigInt value_from_unit_a();
 
-}  // namespace gyldan::bigint::testing
+} // namespace gyldan::bigint::testing

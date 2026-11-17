@@ -11,4 +11,4 @@ constexpr Sign opposite(Sign sign) noexcept {
     return sign == Sign::negative ? Sign::non_negative : Sign::negative;
 }
 
-}  // namespace gyldan::bigint
+} // namespace gyldan::bigint
