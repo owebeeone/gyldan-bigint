@@ -8,6 +8,7 @@
 #include <compare>
 #include <cstdint>
 #include <limits>
+#include <memory>
 #include <optional>
 #include <span>
 #include <string_view>
@@ -26,6 +27,9 @@ namespace gyldan::bigint::detail {
 // operation including a move away from it: no high zero octets, and an
 // empty magnitude is non-negative (BIGINT-3).
 template <StorageTraits Traits> class BasicValue {
+    using Allocator = typename OctetVector<Traits>::allocator_type;
+    static constexpr bool always_equal = std::allocator_traits<Allocator>::is_always_equal::value;
+
   public:
     using octets_type = OctetVector<Traits>;
     using text_type = Text<Traits>;
@@ -41,15 +45,20 @@ template <StorageTraits Traits> class BasicValue {
 
     // Builds the copy before changing anything: if it fails, this is unchanged.
     BasicValue &operator=(const BasicValue &other) {
-        BasicValue copy(other);
-        swap(copy);
+        if (this != &other) {
+            require_equal_allocator(other);
+            octets_type copy(other.octets_, octets_.get_allocator());
+            octets_.swap(copy);
+            sign_ = other.sign_;
+        }
         return *this;
     }
 
-    BasicValue &operator=(BasicValue &&other) noexcept {
+    BasicValue &operator=(BasicValue &&other) noexcept(always_equal) {
         if (this != &other) {
-            sign_ = std::exchange(other.sign_, Sign::non_negative);
+            require_equal_allocator(other);
             octets_ = std::move(other.octets_);
+            sign_ = std::exchange(other.sign_, Sign::non_negative);
             other.octets_.clear();
         }
         return *this;
@@ -57,9 +66,14 @@ template <StorageTraits Traits> class BasicValue {
 
     ~BasicValue() = default;
 
-    void swap(BasicValue &other) noexcept {
+    void swap(BasicValue &other) noexcept(always_equal) {
+        require_equal_allocator(other);
         std::swap(sign_, other.sign_);
         octets_.swap(other.octets_);
+    }
+
+    friend void swap(BasicValue &left, BasicValue &right) noexcept(always_equal) {
+        left.swap(right);
     }
 
     static BasicValue from_signed(std::int64_t value) {
@@ -201,6 +215,14 @@ template <StorageTraits Traits> class BasicValue {
     }
 
   private:
+    void require_equal_allocator(const BasicValue &other) const noexcept(always_equal) {
+        if constexpr (!always_equal) {
+            if (octets_.get_allocator() != other.octets_.get_allocator()) {
+                throw InvalidAllocator(AllocatorFault::unequal);
+            }
+        }
+    }
+
     // Every construction ends here: the magnitude is made canonical and a
     // zero magnitude takes the non-negative sign.
     BasicValue(Sign sign, octets_type octets) noexcept : sign_(sign), octets_(std::move(octets)) {

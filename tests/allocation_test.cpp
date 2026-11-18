@@ -7,21 +7,62 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <memory_resource>
 #include <new>
 #include <string>
+#include <type_traits>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
 
+#include "gyldan/bigint/bigint.h"
 #include "gyldan/bigint/detail/value.h"
 #include "support/failing_allocator.h"
 
 namespace {
 
+using gyldan::bigint::AllocatorFault;
+using gyldan::bigint::BigInt;
+using gyldan::bigint::InvalidAllocator;
 using gyldan::bigint::Sign;
 using gyldan::bigint::testing::AllocationFaults;
 using gyldan::bigint::testing::FailingTraits;
 using Value = gyldan::bigint::detail::BasicValue<FailingTraits>;
+
+struct PoolTraits {
+    template <class T> using allocator = std::pmr::polymorphic_allocator<T>;
+};
+
+using PooledValue = gyldan::bigint::detail::BasicValue<PoolTraits>;
+
+static_assert(std::is_nothrow_move_assignable_v<BigInt>);
+static_assert(std::is_nothrow_swappable_v<BigInt>);
+static_assert(std::is_nothrow_move_assignable_v<Value>);
+static_assert(std::is_nothrow_swappable_v<Value>);
+static_assert(!std::is_nothrow_move_assignable_v<PooledValue>);
+static_assert(!std::is_nothrow_swappable_v<PooledValue>);
+
+class ScopedDefaultPool {
+  public:
+    explicit ScopedDefaultPool(std::pmr::memory_resource &pool) noexcept
+        : previous_(std::pmr::set_default_resource(&pool)) {}
+
+    ScopedDefaultPool(const ScopedDefaultPool &) = delete;
+    ScopedDefaultPool &operator=(const ScopedDefaultPool &) = delete;
+
+    ~ScopedDefaultPool() {
+        std::pmr::set_default_resource(previous_);
+    }
+
+  private:
+    std::pmr::memory_resource *previous_;
+};
+
+PooledValue value_in_pool(std::pmr::memory_resource &pool, std::int64_t number) {
+    const ScopedDefaultPool use_pool(pool);
+    return PooledValue::from_signed(number);
+}
 
 // The decimal text of a value, read with failures disarmed.
 std::string text_of(const Value &value) {
@@ -138,6 +179,54 @@ TEST(AllocationFailure, MovesDoNotAllocate) {
     EXPECT_EQ(text_of(assigned), big_text);
     expect_canonical(source); // NOLINT(bugprone-use-after-move)
     expect_canonical(moved);  // NOLINT(bugprone-use-after-move)
+}
+
+TEST(AllocatorPools, UnequalPoolsRejectAssignmentAndSwapBeforeChangingValues) {
+    std::pmr::unsynchronized_pool_resource first;
+    std::pmr::unsynchronized_pool_resource second;
+    auto destination = value_in_pool(first, -17);
+    auto source = value_in_pool(second, 1024);
+    const auto expect_refusal = [&](auto operation) {
+        try {
+            operation();
+            ADD_FAILURE() << "expected an allocator mismatch";
+        } catch (const InvalidAllocator &error) {
+            EXPECT_EQ(error.reason(), AllocatorFault::unequal);
+        }
+        EXPECT_EQ(destination.to_int64(), -17);
+        EXPECT_EQ(source.to_int64(), 1024);
+    };
+
+    expect_refusal([&] { destination = source; });
+    expect_refusal([&] { destination = std::move(source); });
+    expect_refusal([&] { destination.swap(source); });
+    expect_refusal([&] {
+        using std::swap;
+        swap(destination, source);
+    });
+}
+
+TEST(AllocatorPools, EqualPoolsAssignAndSwapEvenWithAnotherDefaultPool) {
+    std::pmr::unsynchronized_pool_resource pool;
+    std::pmr::unsynchronized_pool_resource other;
+    auto destination = value_in_pool(pool, 2);
+    auto source = value_in_pool(pool, -4096);
+    auto moved = value_in_pool(pool, 7);
+    const ScopedDefaultPool use_other_pool(other);
+
+    destination = source;
+    EXPECT_EQ(destination.to_int64(), -4096);
+    EXPECT_EQ(source.to_int64(), -4096);
+
+    moved = std::move(source);
+    EXPECT_EQ(moved.to_int64(), -4096);
+    EXPECT_EQ(source.to_int64(), 0);              // NOLINT(bugprone-use-after-move)
+    EXPECT_EQ(source.sign(), Sign::non_negative); // NOLINT(bugprone-use-after-move)
+
+    using std::swap;
+    swap(source, destination);
+    EXPECT_EQ(destination.to_int64(), 0);
+    EXPECT_EQ(source.to_int64(), -4096);
 }
 
 } // namespace
